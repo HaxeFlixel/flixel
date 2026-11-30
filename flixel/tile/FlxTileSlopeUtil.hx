@@ -201,6 +201,10 @@ class FlxTileSlopeUtil
 	
 	static function computeSlopeOverlapY(tile:FlxCollider, object:FlxCollider, edges:FlxSlopeEdges, grade:FlxSlopeGrade):Float
 	{
+		if (!tile.overlapsBounds(object))
+			return 0;
+		
+		// Check if y intercept is outside of this tile
 		final solidBottom = edges.down;
 		final slope = edges.getSlope(grade);
 		final useLeftCorner = slope > 0 == solidBottom;
@@ -209,16 +213,12 @@ class FlxTileSlopeUtil
 		// classic slope forumla y = mx + b
 		final slopeY = getSlopeYAtHelper(tile, objX, slope, edges.getYIntercept(grade));
 		
-		// Check if y intercept is outside of this tile
-		// TODO:
-		final isOutsideTile = !tile.bounds.overlaps(object.bounds);
-		
-		final isOutsideTileY = (slopeY < tile.y || slopeY >= tile.y + tile.height);
-		// final isOutsideTile = (slopeY < tile.y || slopeY >= tile.y + tile.height)
+		// TODO: (I forgot what this is for)
+		// final isOutsideTileY = (slopeY < tile.y || slopeY >= tile.y + tile.height);
+		// final isOutsideTile = isOutsideTileY
 		// 	&& (useLeftCorner ? object.x + object.width < tile.x : object.x >= tile.x + tile.width);
-		
-		if (isOutsideTile)
-			return 0;
+		// if (isOutsideTile)
+		// 	return 0;
 		
 		// check bottom
 		if (solidBottom && object.y + object.height > slopeY)
