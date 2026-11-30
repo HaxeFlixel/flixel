@@ -551,15 +551,27 @@ class FlxColliderUtil
 		if (a.overlapsBounds(b) == false)
 			return result.set(0, 0);
 		
-		final allowX = checkCollisionEdgesX(a, b);
-		final allowY = checkCollisionEdgesY(a, b);
-		if (!allowX && !allowY)
+		final allowCollisions = a.allowCollisions.and(b.allowCollisions.flip());
+		if (allowCollisions == NONE)
 			return result.set(0, 0);
 		
-		function abs(n:Float) return n < 0 ? -n : n;
+		final moveDir = getCollisionEdges(a, b);
+		// Do nothing IF the objects are NOT moving
+		if (moveDir == NONE)
+		{
+			// Special case for when they are not moving, we still wanna separate
+			if (lastOverlapped(a, b))
+				return computeStillBoundsOverlapHelper(a, b, allowCollisions, result);
+			
+			return result.set(0, 0);
+		}
+		
+		final dir = allowCollisions.and(moveDir);
+		if (dir == NONE)
+			return result.set(0, 0);
 		
 		// only X
-		if (allowX && !allowY)
+		if (dir.hasAny(LEFT | RIGHT) && !dir.hasAny(UP | DOWN))
 		{
 			final overlap = computeBoundsOverlapX(a, b);
 			
@@ -567,7 +579,7 @@ class FlxColliderUtil
 		}
 		
 		// only Y
-		if (!allowX && allowY)
+		if (!dir.hasAny(LEFT | RIGHT) && dir.hasAny(UP | DOWN))
 		{
 			final overlap = computeBoundsOverlapY(a, b);
 			
@@ -590,6 +602,60 @@ class FlxColliderUtil
 		return result;
 	}
 	
+	/**
+	 * Computes the overlap to the nearest collidable edge. This assumes both colliders aren't
+	 * moving, unlike `computeBoundsOverlap` which biases toward the direction of movement
+	 * 
+	 * @param   result  Optional point to use for the result
+	 */
+	static public function computeStillBoundsOverlap(a:FlxCollider, b:FlxCollider, ?result:FlxPoint)
+	{
+		if (result == null)
+			result = FlxPoint.get();
+		
+		final allowed = a.allowCollisions.and(b.allowCollisions.flip());
+		if (allowed.hasAny(ANY))
+			return computeStillBoundsOverlapHelper(a, b, allowed, result);
+		return result.set(0, 0);
+	}
+	
+	static function computeStillBoundsOverlapHelper(a:FlxCollider, b:FlxCollider, allowed:FlxDirectionFlags, result:FlxPoint)
+	{
+		result.set(0, 0);
+		
+		if (allowed.has(LEFT | RIGHT))
+		{
+			final l = computeBoundsOverlapLeft(a, b);
+			final r = computeBoundsOverlapRight(a, b);
+			result.x = (abs(l) < abs(r) ? l : r);
+		}
+		else if (allowed.left)
+			result.x = computeBoundsOverlapLeft(a, b);
+		else if (allowed.right)
+			result.x = computeBoundsOverlapRight(a, b);
+		
+		if (allowed.has(UP | DOWN))
+		{
+			final u = computeBoundsOverlapUp(a, b);
+			final d = computeBoundsOverlapDown(a, b);
+			result.y = (abs(u) < abs(d) ? u : d);
+		}
+		else if (allowed.up)
+			result.y = computeBoundsOverlapUp(a, b);
+		else if (allowed.down)
+			result.y = computeBoundsOverlapDown(a, b);
+		
+		if (allowed.hasAny(LEFT | RIGHT) && allowed.hasAny(UP | DOWN))
+		{
+			if (abs(result.x) > abs(result.y))
+				result.x = 0;
+			else
+				result.y = 0;
+		}
+		
+		return result;
+	}
+	
 	// public static function penetratedOnX(a:FlxCollider, b:FlxCollider)
 	// {
 	// 	return (lastOverlappedY(a, b) && a.bounds.overlapsY(b.bounds))
@@ -602,15 +668,20 @@ class FlxColliderUtil
 	// 		|| (checkForFullPenetrationY(a, b) && a.bounds.overlapsY(b.bounds) && lastOverlappedY(a, b));
 	// }
 	
-	// public static function lastOverlappedX(a:FlxCollider, b:FlxCollider)
-	// {
-	// 	return a.last.x < b.last.x + b.width && a.last.x + a.width > b.last.x;
-	// }
+	public static function lastOverlapped(a:FlxCollider, b:FlxCollider)
+	{
+		return lastOverlappedX(a, b) && lastOverlappedY(a, b);
+	}
 	
-	// public static function lastOverlappedY(a:FlxCollider, b:FlxCollider)
-	// {
-	// 	return a.last.y < b.last.y + b.height && a.last.y + a.height > b.last.y;
-	// }
+	public static function lastOverlappedX(a:FlxCollider, b:FlxCollider)
+	{
+		return a.last.x < b.last.x + b.width && a.last.x + a.width > b.last.x;
+	}
+	
+	public static function lastOverlappedY(a:FlxCollider, b:FlxCollider)
+	{
+		return a.last.y < b.last.y + b.height && a.last.y + a.height > b.last.y;
+	}
 	
 	// /**
 	//  * Checks whether the colliders overlap, or if they did overlap this frame
@@ -642,6 +713,11 @@ class FlxColliderUtil
 	// 		: a.bottom < b.top && a.last.y > b.last.y + b.height);
 	// }
 	
+	inline public static function computeBoundsOverlapRight(a:FlxCollider, b:FlxCollider) return a.x + a.width - b.x;
+	inline public static function computeBoundsOverlapLeft (a:FlxCollider, b:FlxCollider) return a.x - b.width - b.x;
+	inline public static function computeBoundsOverlapDown (a:FlxCollider, b:FlxCollider) return a.y + a.height - b.y;
+	inline public static function computeBoundsOverlapUp   (a:FlxCollider, b:FlxCollider) return a.y - b.height - b.y;
+	
 	/**
 	 * Helper to compute the X overlap of two colliders' bounds. Usually called from
 	 * computeOverlap() calls between certain collider types
@@ -649,9 +725,9 @@ class FlxColliderUtil
 	public static function computeBoundsOverlapX(a:FlxCollider, b:FlxCollider):Float
 	{
 		if (a.deltaX > b.deltaX)
-			return a.x + a.width - b.x;
+			return computeBoundsOverlapRight(a, b);
 		
-		return a.x - b.width - b.x;
+		return computeBoundsOverlapLeft(a, b);
 	}
 	
 	/**
@@ -661,9 +737,9 @@ class FlxColliderUtil
 	public static function computeBoundsOverlapY(a:FlxCollider, b:FlxCollider):Float
 	{
 		if (a.deltaY > b.deltaY)
-			return a.y + a.height - b.y;
+			return computeBoundsOverlapDown(a, b);
 		
-		return a.y - b.height - b.y;
+		return computeBoundsOverlapUp(a, b);
 	}
 	
 	//} endregion --- AABB ---
@@ -707,38 +783,33 @@ class FlxColliderUtil
 		return abs(deltaDiff) < 0.0001 ? (elseBoth ? DOWN | UP : NONE) : deltaDiff > 0 ? DOWN : UP;
 	}
 	
-	static inline function canObjectCollide(obj:FlxCollider, dir:FlxDirectionFlags)
-	{
-		return obj.allowCollisions.has(dir);
-	}
+	// /**
+	//  * Returns whether thetwo objects can collide in the X direction they are traveling.
+	//  * Checks `allowCollisions`.
+	//  * 
+	//  * @param   elseBoth  Whether to return `NONE` or "both" directions, when the objects are
+	//  *                    not moving relative to one another
+	//  */
+	// public static function checkCollisionEdgesX(a:FlxCollider, b:FlxCollider, elseBoth = false)
+	// {
+	// 	final dir = getCollisionEdgesX(a, b, elseBoth);
+	// 	return (dir.has(RIGHT) && a.allowCollisions.right && b.allowCollisions.left)
+	// 		|| (dir.has(LEFT ) && a.allowCollisions.left && b.allowCollisions.right);
+	// }
 	
-	/**
-	 * Returns whether thetwo objects can collide in the X direction they are traveling.
-	 * Checks `allowCollisions`.
-	 * 
-	 * @param   elseBoth  Whether to return `NONE` or "both" directions, when the objects are
-	 *                    not moving relative to one another
-	 */
-	public static function checkCollisionEdgesX(a:FlxCollider, b:FlxCollider, elseBoth = false)
-	{
-		final dir = getCollisionEdgesX(a, b, elseBoth);
-		return (dir.has(RIGHT) && canObjectCollide(a, RIGHT) && canObjectCollide(b, LEFT))
-			|| (dir.has(LEFT) && canObjectCollide(a, LEFT) && canObjectCollide(b, RIGHT));
-	}
-	
-	/**
-	 * Returns whether thetwo objects can collide in the Y direction they are traveling.
-	 * Checks `allowCollisions`.
-	 * 
-	 * @param   elseBoth  Whether to return `NONE` or "both" directions, when the objects are
-	 *                    not moving relative to one another
-	 */
-	public static function checkCollisionEdgesY(a:FlxCollider, b:FlxCollider, elseBoth = false)
-	{
-		final dir = getCollisionEdgesY(a, b, elseBoth);
-		return (dir.has(DOWN) && canObjectCollide(a, DOWN) && canObjectCollide(b, UP))
-			|| (dir.has(UP) && canObjectCollide(a, UP) && canObjectCollide(b, DOWN));
-	}
+	// /**
+	//  * Returns whether thetwo objects can collide in the Y direction they are traveling.
+	//  * Checks `allowCollisions`.
+	//  * 
+	//  * @param   elseBoth  Whether to return `NONE` or "both" directions, when the objects are
+	//  *                    not moving relative to one another
+	//  */
+	// public static function checkCollisionEdgesY(a:FlxCollider, b:FlxCollider, elseBoth = false)
+	// {
+	// 	final dir = getCollisionEdgesY(a, b, elseBoth);
+	// 	return (dir.has(DOWN) && a.allowCollisions.down && b.allowCollisions.up)
+	// 		|| (dir.has(UP  ) && a.allowCollisions.up && b.allowCollisions.down);
+	// }
 }
 
 /**
@@ -817,4 +888,9 @@ private inline function abs(n:Float)
 private inline function min(a:Float, b:Float)
 {
 	return a < b ? a : b;
+}
+
+private inline function max(a:Float, b:Float)
+{
+	return a > b ? a : b;
 }
