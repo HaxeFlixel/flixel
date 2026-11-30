@@ -15,6 +15,8 @@ import openfl.geom.ColorTransform;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 
+using flixel.physics.FlxCollider.FlxColliderUtil;
+
 /**
  * Used to define the "normal" or orthogonal edges of a slope, 
  */
@@ -79,13 +81,7 @@ enum abstract FlxSlopeEdges(FlxDirectionFlags)
 	
 	public function getSlope(grade:FlxSlopeGrade):Float
 	{
-		return getSlopeSign() * switch grade
-		{
-			case STEEP(_): 2.0;
-			case GENTLE(_): 0.5;
-			case NORMAL: 1.0;
-			case NONE: 0.0;
-		}
+		return getSlopeSign() * grade.getAbsSlope();
 	}
 	
 	public function anyAreSolid(dir:FlxDirectionFlags)
@@ -293,6 +289,17 @@ class FlxTileSlopeUtil
 		return solidBottom
 			? (object.y + object.height + margin > slopeY)
 			: (object.y - margin < slopeY);
+	}
+	
+	static public function getAbsSlope(grade:FlxSlopeGrade)
+	{
+		return switch grade
+		{
+			case STEEP(_): 2.0;
+			case GENTLE(_): 0.5;
+			case NORMAL: 1.0;
+			case NONE: 0.0;
+		}
 	}
 }
 
