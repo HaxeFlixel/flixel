@@ -91,6 +91,22 @@ enum abstract FlxSlopeEdges(FlxDirectionFlags)
 	}
 }
 
+enum FlxSlopeSeparationMode
+{
+	/**
+	 * Slope overlaps are resolved entirely on the Y axis.
+	 * Use this to maintain a constant X velocity throughout slopes
+	 */
+	VERTICAL;
+	
+	/**
+	 * Slope overlaps are separated in the direction of the slopes normal.
+	 * Use this to have objects slow down while going uphill and
+	 * speed up (when gluedown is used) downhill
+	 */
+	NORMAL;
+}
+
 @:using(flixel.tile.FlxTileSlopeUtil)
 enum FlxSlopeGrade
 {
@@ -114,10 +130,18 @@ class FlxTileSlopeUtil
 	 * 
 	 * @param edges   Which edges of the tile are normal
 	 * @param grade   The slope of the tile
-	 * @param downV   How much downward velocity should be used to kep the object on the ground
+	 * @param mode    How to resolve slope overlaps
 	 * @param result  Optional result vector, if `null` a new one is created
 	 */
-	static public function computeOverlap(tile:FlxCollider, object:FlxCollider, edges:FlxSlopeEdges, grade:FlxSlopeGrade, ?result:FlxPoint)
+	static public function computeOverlap
+	(
+		tile:FlxCollider,
+		object:FlxCollider,
+		edges:FlxSlopeEdges,
+		grade:FlxSlopeGrade,
+		mode:FlxSlopeSeparationMode,
+		?result:FlxPoint
+	)
 	{
 		if (grade == NONE)
 			return FlxColliderUtil.computeBoundsOverlap(tile, object, result);
@@ -125,43 +149,92 @@ class FlxTileSlopeUtil
 		if (result == null)
 			result = FlxPoint.get();
 		
-		final allowX = FlxColliderUtil.checkCollisionEdgesX(tile, object);
-		final allowY = FlxColliderUtil.checkCollisionEdgesY(tile, object);
-		if (!allowX && !allowY)
+		final allowCollisions = switch mode
+		{
+			case VERTICAL:
+				tile.allowCollisions.and(object.allowCollisions.flip());
+					// .without(edges.and(WALL).flip());// never check x against a slope edge on VERTICAL
+			case NORMAL:
+				tile.allowCollisions.and(object.allowCollisions.flip());
+		}
+		
+		if (allowCollisions == NONE)
+			return result.set(0, 0);
+		
+		final moveDir = FlxColliderUtil.getCollisionEdges(tile, object);
+		// Do nothing IF the objects are NOT moving
+		if (moveDir == NONE)
+			return result.set(0, 0);
+		
+		switch mode
+		{
+			case VERTICAL:
+				return computeOverlapOnlyVert(tile, object, edges, grade, allowCollisions, moveDir, result);
+			case NORMAL:
+				throw "NORMAL mode not yet implemented";
+		}
+	}
+	
+	static function computeOverlapOnlyVert
+	(
+		tile:FlxCollider,
+		object:FlxCollider,
+		edges:FlxSlopeEdges,
+		grade:FlxSlopeGrade,
+		allowCollisions:FlxDirectionFlags,
+		moveDir:FlxDirectionFlags,
+		result:FlxPoint
+	)
+	{
+		final dir = allowCollisions.and(moveDir);
+		if (dir == NONE)
 			return result.set(0, 0);
 		
 		// only X
-		if (allowX && !allowY)
+		if (dir.hasAny(LEFT | RIGHT) && !dir.hasAny(UP | DOWN))
 		{
-			final overlapX = computeOverlapX(tile, object, edges, grade);
+			final overlapX = computeOverlapVertOnlyX(tile, object, edges, grade);
 			return result.set(Math.isFinite(overlapX) ? overlapX : 0, 0);
 		}
 		
 		// only Y
-		if (!allowX && allowY)
+		if (!dir.hasAny(LEFT | RIGHT) && dir.hasAny(UP | DOWN))
 		{
-			final overlapY = computeOverlapY(tile, object, edges, grade);
-			return result.set(0, Math.isFinite(overlapY) ? overlapY : 0);
+			final overlapY = computeOverlapVertOnlyY(tile, object, edges, grade);
+			
+			// special case: check against tapered point
+			// final overlapX = edges.getSlopeSign() > 0 == edges.down
+			// 	? FlxColliderUtil.computeBoundsOverlapRight(tile, object)
+			// 	: FlxColliderUtil.computeBoundsOverlapLeft(tile, object);
+			
+			// // // Small bias towards resolving vertically, otherwise they will clip into slopes
+			// final absSlope = grade.getAbsSlope();
+			// final bias = absSlope + 1;
+			
+			// if (abs(overlapY / absSlope) - bias > abs(overlapX))
+			// 	return result.set(overlapX, 0);
+			
+			return result.set(0, overlapY);
 		}
 		
-		result.set(computeOverlapX(tile, object, edges, grade), computeOverlapY(tile, object, edges, grade));
+		result.set(computeOverlapVertOnlyX(tile, object, edges, grade), computeOverlapVertOnlyY(tile, object, edges, grade));
 		
-		if (abs(result.x) > min(tile.width, object.width))
-			result.x = Math.POSITIVE_INFINITY;
-		
-		if (abs(result.y) > min(tile.height, object.height))
-			result.y = Math.POSITIVE_INFINITY;
-		
-		// separate on the smaller axis
-		if (Math.isFinite(result.x) || Math.isFinite(result.y))
+		if (Math.isFinite(result.x) == false)
 		{
-			if (abs(result.x) > abs(result.y))
-				result.x = 0;
-			else
-				result.y = 0;
+			result.x = 0;
+			return result;
 		}
+		
+		final diff = FlxPoint.get();
+		// Separate to the axis that has the least "deviation" from the original path
+		final lengthX = diff.set(tile.deltaX - result.x, tile.deltaY).length + abs(result.x);
+		final lengthY = diff.set(tile.deltaX, tile.deltaY - result.y).length + abs(result.y);
+		diff.put();
+
+		if (lengthX >= lengthY)
+			result.x = 0;
 		else
-			result.set(0, 0);
+			result.y = 0;
 		
 		return result;
 	}
@@ -180,20 +253,20 @@ class FlxTileSlopeUtil
 			|| (solidCollisions.up && object.last.y + object.height <= tile.y);
 	}
 	
-	static public function computeOverlapX(tile:FlxCollider, object:FlxCollider, edges:FlxSlopeEdges, grade:FlxSlopeGrade)
+	static public function computeOverlapVertOnlyX(tile:FlxCollider, object:FlxCollider, edges:FlxSlopeEdges, grade:FlxSlopeGrade)
 	{
 		final overlapY = computeSlopeOverlapY(tile, object, edges, grade);
 		// check if they're hitting the solid edges
-		if (overlapY != 0 && checkHitSolidWallX(tile, object, edges) && tile.bounds.overlaps(object.bounds))
+		if (overlapY != 0 && checkHitSolidWallX(tile, object, edges) && tile.overlapsBounds(object))
 			return FlxColliderUtil.computeBoundsOverlapX(tile, object);
 		
 		// let y separate
 		return Math.POSITIVE_INFINITY;
 	}
 	
-	static public function computeOverlapY(tile:FlxCollider, object:FlxCollider, edges:FlxSlopeEdges, grade:FlxSlopeGrade)
+	static public function computeOverlapVertOnlyY(tile:FlxCollider, object:FlxCollider, edges:FlxSlopeEdges, grade:FlxSlopeGrade)
 	{
-		if (checkHitSolidWallY(tile, object, edges) && tile.bounds.overlaps(object.bounds))
+		if (checkHitSolidWallY(tile, object, edges) && tile.overlapsBounds(object))
 			return FlxColliderUtil.computeBoundsOverlapY(tile, object);
 		
 		return computeSlopeOverlapY(tile, object, edges, grade);
