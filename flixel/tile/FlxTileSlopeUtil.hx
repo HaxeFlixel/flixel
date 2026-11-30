@@ -149,14 +149,7 @@ class FlxTileSlopeUtil
 		if (result == null)
 			result = FlxPoint.get();
 		
-		final allowCollisions = switch mode
-		{
-			case VERTICAL:
-				tile.allowCollisions.and(object.allowCollisions.flip());
-					// .without(edges.and(WALL).flip());// never check x against a slope edge on VERTICAL
-			case NORMAL:
-				tile.allowCollisions.and(object.allowCollisions.flip());
-		}
+		final allowCollisions = tile.allowCollisions.and(object.allowCollisions.flip());
 		
 		if (allowCollisions == NONE)
 			return result.set(0, 0);
@@ -202,18 +195,6 @@ class FlxTileSlopeUtil
 		{
 			final overlapY = computeOverlapVertOnlyY(tile, object, edges, grade);
 			
-			// special case: check against tapered point
-			// final overlapX = edges.getSlopeSign() > 0 == edges.down
-			// 	? FlxColliderUtil.computeBoundsOverlapRight(tile, object)
-			// 	: FlxColliderUtil.computeBoundsOverlapLeft(tile, object);
-			
-			// // // Small bias towards resolving vertically, otherwise they will clip into slopes
-			// final absSlope = grade.getAbsSlope();
-			// final bias = absSlope + 1;
-			
-			// if (abs(overlapY / absSlope) - bias > abs(overlapX))
-			// 	return result.set(overlapX, 0);
-			
 			return result.set(0, overlapY);
 		}
 		
@@ -257,8 +238,17 @@ class FlxTileSlopeUtil
 	{
 		final overlapY = computeSlopeOverlapY(tile, object, edges, grade);
 		// check if they're hitting the solid edges
-		if (overlapY != 0 && checkHitSolidWallX(tile, object, edges) && tile.overlapsBounds(object))
-			return FlxColliderUtil.computeBoundsOverlapX(tile, object);
+		if (overlapY != 0 && tile.overlapsBounds(object))
+		{
+			final overlapX = FlxColliderUtil.computeBoundsOverlapX(tile, object);
+			
+			// Small bias towards resolving vertically, otherwise they will clip into slopes
+			final absSlope = grade.getAbsSlope();
+			final bias = 2 * (absSlope + 1);
+			
+			if (checkHitSolidWallX(tile, object, edges) || abs(overlapY / absSlope) - bias > abs(overlapX))
+				return overlapX;
+		}
 		
 		// let y separate
 		return Math.POSITIVE_INFINITY;
