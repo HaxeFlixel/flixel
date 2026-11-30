@@ -302,7 +302,7 @@ class FlxTileSlopeUtil
 			return;
 		
 		// final slope = edges.getSlope(grade);
-		// final b = tile.y + edges.getYIntercept(grade) * tile.height;
+		// final b = tile.y + edges.getYIntercept(grade);
 		// final isInTile = (object.x < tile.x + tile.width && object.x + object.width > tile.x); 
 		// if (glueDownVelocity > 0 && isInTile && FlxColliderUtil.getCollisionEdgesY(tile, object).up)
 		// if (glueDownVelocity > 0 && isInTile && overlap.y < 0)
@@ -310,7 +310,7 @@ class FlxTileSlopeUtil
 		if (FlxColliderUtil.getCollisionEdgesY(tile, object).has(UP))
 		{
 			final slope = edges.getSlope(grade);
-			final yInt = edges.getYIntercept(grade) * tile.height;
+			final yInt = edges.getYIntercept(grade);
 			// final useLeftCorner = slope > 0;
 			// final objectLastX = useLeftCorner ? object.last.x : object.last.x + object.width;
 			final objectLastX = slope > 0 ? object.last.x : object.last.x + object.width;
