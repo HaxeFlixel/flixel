@@ -193,7 +193,7 @@ class FlxTileSlopeUtil
 		result:FlxPoint
 	)
 	{
-		final dir = allowCollisions.and(moveDir);
+		final dir = allowCollisions.and(moveDir.with(edges.up ? DOWN : UP));
 		if (dir == NONE)
 			return result.set(0, 0);
 		
@@ -304,15 +304,15 @@ class FlxTileSlopeUtil
 	
 	static public function computeOverlapVertOnlyX(tile:FlxCollider, object:FlxCollider, edges:FlxSlopeEdges, grade:FlxSlopeGrade)
 	{
-		final overlapY = computeSlopeOverlapY(tile, object, edges, grade);
+		final overlapY = computeOverlapVertOnlyY(tile, object, edges, grade);
 		// check if they're hitting the solid edges
-		if (overlapY != 0 && tile.overlapsBounds(object))
+		if (overlapY != 0)
 		{
 			final overlapX = FlxColliderUtil.computeBoundsOverlapX(tile, object);
 			
 			// Small bias towards resolving vertically, otherwise they will clip into slopes
 			final absSlope = grade.getAbsSlope();
-			final bias = 2 * (absSlope + 1);
+			final bias = 3 * (absSlope + 1);
 			
 			if (checkHitSolidWallX(tile, object, edges) || abs(overlapY / absSlope) - bias > abs(overlapX))
 				return overlapX;
