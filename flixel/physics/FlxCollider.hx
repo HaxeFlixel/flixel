@@ -95,7 +95,7 @@ class FlxCollider
 	/** The amount of momentum conserved after a collision, defaults to `0` meaning, collisions will stop the collider */
 	public var elasticity = 0.0;
 	
-	public var onPreSeparate = new FlxTypedSignal<(collider:IFlxCollider, overlapX:Float, overlapY:Float)->Void>();
+	public var onPreSeparate = new FlxTypedSignal<(collider:IFlxCollider)->Void>();
 	public var onSeparate = new FlxTypedSignal<(collider:IFlxCollider, overlapX:Float, overlapY:Float)->Void>();
 	public var onCollide = new FlxTypedSignal<(collider:IFlxCollider, overlapX:Float, overlapY:Float)->Void>();
 	
@@ -528,6 +528,8 @@ class FlxColliderUtil
 	/**
 	 * Helper to compute the overlap of two objects, this is used when
 	 * `a.computeOverlap(b)` is called on two objects
+	 * 
+	 * @param   result  Optional point to use for the result
 	 */
 	overload public static inline extern function computeBoundsOverlap(a:FlxCollider, b:FlxCollider, ?result:FlxPoint)
 	{
@@ -537,6 +539,8 @@ class FlxColliderUtil
 	/**
 	 * Helper to compute the overlap of two objects, this is used when
 	 * `a.computeOverlap(b)` is called on two objects
+	 * 
+	 * @param   result  Optional point to use for the result
 	 */
 	overload public static inline extern function computeBoundsOverlap(a:IFlxCollider, b:IFlxCollider, ?result:FlxPoint)
 	{

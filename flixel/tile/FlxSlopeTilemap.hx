@@ -64,7 +64,7 @@ class FlxSlopeTilemap extends FlxTypedTilemap<FlxSlopeTile>
 					FlxTileSlopeUtil.applyGlueDown(tile.getCollider(), obj, tile.edges, tile.grade, glueDownVelocity);
 			}
 			
-			tile.collider.onPreSeparate.add((obj, _, _)->applyGlue(obj));
+			tile.collider.onPreSeparate.add((obj)->applyGlue(obj));
 			tile.collider.onSeparate.add((obj, overlapX, overlapY)->if (overlapY > 0) applyGlue(obj));
 		}
 	}

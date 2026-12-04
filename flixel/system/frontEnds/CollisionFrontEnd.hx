@@ -230,10 +230,10 @@ class CollisionFrontEnd
 		final colliderB = b.getCollider();
 		// if (colliderA.overlapsDelta(colliderB))
 		// {
-			final overlap = a.computeOverlap(b);
+			colliderA.onPreSeparate.dispatch(b);
+			colliderB.onPreSeparate.dispatch(a);
 			
-			colliderA.onPreSeparate.dispatch(b, overlap.x, overlap.y);
-			colliderB.onPreSeparate.dispatch(a, -overlap.x, -overlap.y);
+			final overlap = a.computeOverlap(b);
 			
 			if (!overlap.isZero())
 			{
