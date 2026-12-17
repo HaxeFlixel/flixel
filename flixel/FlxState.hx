@@ -229,7 +229,7 @@ class FlxState extends FlxContainer
 			_requestSubStateReset = false;
 			resetSubState();
 		}
-		if (subState != null)
+		else if (subState != null)
 		{
 			subState.tryUpdate(elapsed);
 		}
