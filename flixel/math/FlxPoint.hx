@@ -849,121 +849,172 @@ import openfl.geom.Point;
 
 		return set(x1, y1);
 	}
-
+	
 	/**
-	 * Short for dot product.
-	 *
-	 * @param   p  point to multiply
-	 * @return  dot product of two points
+	 * Dot product between two vectors
 	 */
-	public inline function dot(p:FlxPoint):Float
+	@:deprecated("dotProduct is deprecated, use a.dot(b), instead")
+	public inline function dotProduct(v:FlxPoint):Float
 	{
-		return dotProduct(p);
-	}
-
-	/**
-	 * Dot product between two points.
-	 *
-	 * @param   p  point to multiply
-	 * @return  dot product of two points
-	 */
-	public inline function dotProduct(p:FlxPoint):Float
-	{
-		var dp = dotProductWeak(p);
-		p.putWeak();
-		return dp;
-	}
-
-	/**
-	 * Dot product between two points.
-	 * Meant for internal use, does not call putWeak.
-	 *
-	 * @param   p  point to multiply
-	 * @return  dot product of two points
-	 */
-	inline function dotProductWeak(p:FlxPoint):Float
-	{
-		return dotProductXY(p.x, p.y);
+		final value = dot(v.x, v.y);
+		v.putWeak();
+		return value;
 	}
 	
-	inline function dotProductXY(x:Float, y:Float):Float
+	/**
+	 * Dot product between two vectors
+	 */
+	overload public inline extern function dot(v:FlxPoint):Float
 	{
-		return this.x * x + this.y * y;
+		final result = dot(v.x, v.y);
+		v.putWeak();
+		return result;
 	}
-
+	
+	/**
+	 * Dot product between two vectors
+	 * 
+	 * @param   vx  The x component of the vector to multiply
+	 * @param   vy  The y component of the vector to multiply
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function dot(vx:Float, vy:Float):Float
+	{
+		return this.x * vx + this.y * vy;
+	}
+	
+	/**
+	 * Dot product divided by the length of the two vectors
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function dotUnit(v:FlxPoint):Float
+	{
+		final result = dotUnit(v.x, v.y);
+		v.putWeak();
+		return result;
+	}
+	
+	/**
+	 * Dot product divided by the length of the two vectors
+	 * 
+	 * @param   vx  The x component of the vector to multiply
+	 * @param   vy  The y component of the vector to multiply
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function dotUnit(vx:Float, vy:Float):Float
+	{
+		return if (isZero() || (vx == 0 && vy == 0))
+			0;
+		else
+			dot(vx, vy) / length / Math.sqrt(vx * vx + vy * vy);
+	}
+	
 	/**
 	 * Dot product of points with normalization of the second point.
 	 *
-	 * @param   p  point to multiply
+	 * @param   v  Vector to multiply
 	 * @return  dot product of two points
 	 */
-	public inline function dotProdWithNormalizing(p:FlxPoint):Float
+	@:deprecated("dotProdWithNormalizing is deprecated use dotUnit, instead")
+	public inline function dotProdWithNormalizing(v:FlxPoint):Float
 	{
-		final length = p.length;
-		final result = length < EPSILON_LENGTH ? 0 : dotProductXY(p.x / length, p.y / length);
-		p.putWeak();
+		return dotUnit(v);
+	}
+	
+	/**
+	 * Dot product of this and the target's lefthand normal
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function dotNormal(v:FlxPoint):Float
+	{
+		final result = dotNormal(v.x, v.y);
+		v.putWeak();
+		return result;
+	}
+	
+	/**
+	 * Dot product of this and the target's lefthand normal
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function dotNormal(vx:Float, vy:Float):Float
+	{
+		return dot(vy, -vx);
+	}
+	
+	/**
+	 * Dot product of this lefthand normal and the target vector.
+	 */
+	@:deprecated("perpProduct is deprecated, use dotNormal, instead")
+	overload public inline extern function perpProduct(v:FlxPoint):Float
+	{
+		final result = lx * v.x + ly * v.y;
+		v.putWeak();
+		return result;
+	}
+	
+	/**
+	 * Check the perpendicularity of two vectors.
+	 */
+	overload public inline extern function isPerpendicular(v:FlxPoint):Bool
+	{
+		final result = isPerpendicular(v.x, v.y);
+		v.putWeak();
+		return result;
+	}
+	
+	/**
+	 * Check the perpendicularity of two vectors.
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function isPerpendicular(vx:Float, vy:Float):Bool
+	{
+		return Math.abs(dot(vx, vy)) < EPSILON_SQUARED;
+	}
+	
+	/**
+	 * Find the length of cross product between two vectors.
+	 */
+	overload public inline extern function crossProductLength(v:FlxPoint):Float
+	{
+		final result = crossProductLength(v.x, v.y);
+		v.putWeak();
 		return result;
 	}
 
 	/**
-	 * Check the perpendicularity of two points.
-	 *
-	 * @param   p  point to check
-	 * @return  true - if they are perpendicular
+	 * Find the length of cross product between two vectors.
+	 * 
+	 * @since 6.3.0
 	 */
-	public inline function isPerpendicular(p:FlxPoint):Bool
+	overload public inline extern function crossProductLength(vx:Float, vy:Float):Float
 	{
-		return Math.abs(dotProduct(p)) < EPSILON_SQUARED;
+		return this.x * vy - this.y * vx;
 	}
 
 	/**
-	 * Find the length of cross product between two points.
-	 *
-	 * @param   p  point to multiply
-	 * @return  the length of cross product of two points
+	 * Check for parallelism of two vectors.
 	 */
-	public inline function crossProductLength(p:FlxPoint):Float
+	overload public inline extern function isParallel(v:FlxPoint):Bool
 	{
-		var cp = crossProductLengthWeak(p);
-		p.putWeak();
-		return cp;
+		final result = isParallel(v.x, v.y);
+		v.putWeak();
+		return result;
 	}
 
 	/**
-	 * Find the length of cross product between two points.
-	 * Meant for internal use, does not call putWeak.
-	 *
-	 * @param   p  point to multiply
-	 * @return  the length of cross product of two points
+	 * Check for parallelism of two vectors.
+	 * 
+	 * @since 6.3.0
 	 */
-	inline function crossProductLengthWeak(p:FlxPoint):Float
+	overload public inline extern  function isParallel(vx:Float, vy:Float):Bool
 	{
-		return x * p.y - y * p.x;
-	}
-
-	/**
-	 * Check for parallelism of two points.
-	 *
-	 * @param   p  point to check
-	 * @return  true - if they are parallel
-	 */
-	public inline function isParallel(p:FlxPoint):Bool
-	{
-		var pp = isParallelWeak(p);
-		p.putWeak();
-		return pp;
-	}
-
-	/**
-	 * Check for parallelism of two points.
-	 * Meant for internal use, does not call putWeak.
-	 *
-	 * @param   p  point to check
-	 * @return  true - if they are parallel
-	 */
-	inline function isParallelWeak(p:FlxPoint):Bool
-	{
-		return Math.abs(crossProductLengthWeak(p)) < EPSILON_SQUARED;
+		return Math.abs(crossProductLength(vx, vy)) < EPSILON_SQUARED;
 	}
 
 	/**
@@ -1070,29 +1121,25 @@ import openfl.geom.Point;
 	}
 
 	/**
-	 * Right normal of the point
+	 * Righthand normal of the point
 	 */
-	public function rightNormal(?p:FlxPoint):FlxPoint
+	public inline function rightNormal(?result:FlxPoint):FlxPoint
 	{
-		if (p == null)
-		{
-			p = get();
-		}
-		p.set(rx, ry);
-		return p;
+		if (result == null)
+			result = get();
+		
+		return result.set(rx, ry);
 	}
 
 	/**
-	 * Left normal of the point
+	 * Lefthand normal of the point
 	 */
-	public function leftNormal(?p:FlxPoint):FlxPoint
+	public inline function leftNormal(?result:FlxPoint):FlxPoint
 	{
-		if (p == null)
-		{
-			p = get();
-		}
-		p.set(lx, ly);
-		return p;
+		if (result == null)
+			result = get();
+		
+		return result.set(lx, ly);
 	}
 
 	/**
@@ -1109,93 +1156,122 @@ import openfl.geom.Point;
 	}
 
 	/**
-	 * The projection of this point to point that is passed as an argument
-	 * (without modifying the original point!).
+	 * Projects this vector onto the target vector.
+	 * Returns a new instance, without modifying the originals
 	 *
-	 * @param   p     point to project
-	 * @param   proj  optional argument - result point
-	 * @return  projection of the point
+	 * @param   v       Vector to project
+	 * @param   result  An optional vector for the result
 	 */
-	public function projectTo(p:FlxPoint, ?proj:FlxPoint):FlxPoint
+	overload public inline extern function projectTo(v:FlxPoint, ?result:FlxPoint):FlxPoint
 	{
-		var dp:Float = dotProductWeak(p);
-		var lenSq:Float = p.lengthSquared;
-
-		if (proj == null)
-		{
-			proj = get();
-		}
-
-		proj.set(dp * p.x / lenSq, dp * p.y / lenSq);
-		p.putWeak();
-		return proj;
-	}
-
-	/**
-	 * Projecting this point on the normalized point p.
-	 *
-	 * @param   p     this point has to be normalized, ie have unit length
-	 * @param   proj  optional argument - result point
-	 * @return  projection of the point
-	 */
-	public function projectToNormalized(p:FlxPoint, ?proj:FlxPoint):FlxPoint
-	{
-		proj = projectToNormalizedWeak(p, proj);
-		p.putWeak();
-		return proj;
-	}
-
-	/**
-	 * Projecting this point on the normalized point p.
-	 * Meant for internal use, does not call putWeak.
-	 *
-	 * @param   p     this point has to be normalized, ie have unit length
-	 * @param   proj  optional argument - result point
-	 * @return  projection of the point
-	 */
-	inline function projectToNormalizedWeak(p:FlxPoint, ?proj:FlxPoint):FlxPoint
-	{
-		var dp:Float = dotProductWeak(p);
-
-		if (proj == null)
-		{
-			proj = get();
-		}
-
-		return proj.set(dp * p.x, dp * p.y);
-	}
-
-	/**
-	 * Dot product of left the normal point and point p.
-	 */
-	public inline function perpProduct(p:FlxPoint):Float
-	{
-		var pp:Float = perpProductWeak(p);
-		p.putWeak();
-		return pp;
-	}
-
-	/**
-	 * Dot product of left the normal point and point p.
-	 * Meant for internal use, does not call putWeak.
-	 */
-	inline function perpProductWeak(p:FlxPoint):Float
-	{
-		return perpProductXY(p.x, p.y);
+		result = projectTo(v.x, v.y, result);
+		v.putWeak();
+		return result;
 	}
 	
-	inline function perpProductXY(x:Float, y:Float):Float
-	{
-		return lx * x + ly * y;
-	}
-
 	/**
-	 * Find the ratio between the perpProducts of this point and p point. This helps to find the intersection point.
+	 * Projects this vector onto the target vector.
+	 * Returns a new instance, without modifying the originals
+	 * 
+	 * @param   vx      The x component of the vector being projected to
+	 * @param   vy      The y component of the vector being projected to
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function projectTo(vx:Float, vy:Float, ?result:FlxPoint):FlxPoint
+	{
+		if (result == null)
+			result = get();
+		
+		final scalar = dot(vx, vy) / (vx * vx + vy * vy);
+		return result.set(scalar * vx, scalar * vy);
+	}
+	
+	/**
+	 * Projects this vector onto the target unit vector.
+	 * Returns a new instance, without modifying the originals
+	 *
+	 * @param   unit    The unit vector being projected to
+	 * @param   result  An optional vector for the result
+	 */
+	@:deprecated("projectToNormalized is deprecated, use projectToUnit")
+	public inline function projectToNormalized(unit:FlxPoint, ?result:FlxPoint):FlxPoint
+	{
+		return projectToUnit(unit.x, unit.y, result);
+	}
+	
+	/**
+	 * Projects this vector onto the target unit vector. Faster than `projectTo`.
+	 * Returns a new instance, without modifying the originals
+	 *
+	 * @param   unit    The unit vector being projected to
+	 * @param   result  An optional vector for the result
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function projectToUnit(unit:FlxPoint, ?result:FlxPoint):FlxPoint
+	{
+		result = projectToUnit(unit.x, unit.y, result);
+		unit.putWeak();
+		return result;
+	}
+	
+	/**
+	 * Projects this vector onto the target unit vector. Faster than `projectTo`.
+	 * Returns a new instance, without modifying the originals
+	 *
+	 * @param   unitX   The x component of the unit vector being projected to
+	 * @param   unitY   The y component of the unit vector being projected to
+	 * @param   result  An optional vector for the result
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function projectToUnit(unitX:Float, unitY:Float, ?result:FlxPoint):FlxPoint
+	{
+		if (result == null)
+			result = get();
+		
+		final dp = dot(unitX, unitY);
+		return result.set(dp * unitX, dp * unitY);
+	}
+	
+	/**
+	 * Projects this vector onto the lefthand normal of target vector.
+	 * Returns a new instance, without modifying the originals
+	 *
+	 * @param   v       The vector being projected to
+	 * @param   result  An optional vector for the result
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function projectToNormal(v:FlxPoint, ?result:FlxPoint):FlxPoint
+	{
+		result = projectToNormal(v.x, v.y, result);
+		v.putWeak();
+		return result;
+	}
+	
+	/**
+	 * Projects this vector on the normalized target vector.
+	 *
+	 * @param   vx      The x component of the unit vector being projected to
+	 * @param   vy      The y component of the unit vector being projected to
+	 * @param   result  An optional vector for the result
+	 * 
+	 * @since 6.3.0
+	 */
+	overload public inline extern function projectToNormal(vx:Float, vy:Float, ?result:FlxPoint):FlxPoint
+	{
+		return projectTo(vy, -vx);
+	}
+	
+	/**
+	 * Find the ratio between the dotNormals of this point and p point. This helps to find the intersection point.
 	 *
 	 * @param   a  start point of the point
 	 * @param   b  start point of the p point
 	 * @param   p  the second point
-	 * @return  the ratio between the perpProducts of this point and p point
+	 * @return  the ratio between the dotNormals of this point and p point
 	 */
 	public inline function ratio(a:FlxPoint, b:FlxPoint, p:FlxPoint):Float
 	{
@@ -1207,17 +1283,17 @@ import openfl.geom.Point;
 	}
 
 	/**
-	 * Find the ratio between the perpProducts of this point and p point. This helps to find the intersection point.
+	 * Find the ratio between the dotNormals of this point and p point. This helps to find the intersection point.
 	 * Meant for internal use, does not call putWeak.
 	 *
 	 * @param   a  start point of the point
 	 * @param   b  start point of the p point
 	 * @param   p  the second point
-	 * @return  the ratio between the perpProducts of this point and p point
+	 * @return  the ratio between the dotNormals of this point and p point
 	 */
 	inline function ratioWeak(a:FlxPoint, b:FlxPoint, p:FlxPoint):Float
 	{
-		if (isParallelWeak(p))
+		if (isParallel(p.x, p.y))
 			return Math.NaN;
 		if (lengthSquared < EPSILON_SQUARED || p.lengthSquared < EPSILON_SQUARED)
 			return Math.NaN;
@@ -1225,7 +1301,7 @@ import openfl.geom.Point;
 		_point1 = b.clone(_point1);
 		_point1.subtract(a.x, a.y);
 
-		return _point1.perpProductWeak(p) / perpProductWeak(p);
+		return _point1.dotNormal(p.x, p.y) / dotNormal(p.x, p.y);
 	}
 
 	/**
@@ -1311,7 +1387,7 @@ import openfl.geom.Point;
 	 */
 	public inline function radiansBetween(p:FlxPoint):Float
 	{
-		var rads = Math.acos(dotProductWeak(p) / (length * p.length));
+		var rads = Math.acos(dotUnit(p.x, p.y));
 		p.putWeak();
 		return rads;
 	}
@@ -1382,13 +1458,13 @@ import openfl.geom.Point;
 	/**
 	 * Reflect the point with respect to the normal of the "wall".
 	 *
-	 * @param   normal      left normal of the "wall". It must be normalized (no checks)
+	 * @param   normal      left normal of the "wall". It must be a unit vector (not checked)
 	 * @param   bounceCoeff bounce coefficient (0 <= bounceCoeff <= 1)
 	 * @return  reflected point (angle of incidence equals to angle of reflection)
 	 */
 	public inline function bounce(normal:FlxPoint, bounceCoeff:Float = 1):FlxPoint
 	{
-		var d:Float = (1 + bounceCoeff) * dotProductWeak(normal);
+		var d:Float = (1 + bounceCoeff) * dot(normal.x, normal.y);
 		set(x - d * normal.x, y - d * normal.y);
 		normal.putWeak();
 		return this;
@@ -1397,19 +1473,19 @@ import openfl.geom.Point;
 	/**
 	 * Reflect the point with respect to the normal. This operation takes "friction" into account.
 	 *
-	 * @param   normal      left normal of the "wall". It must be normalized (no checks)
+	 * @param   normal      left normal of the "wall". It must be a unit vector (not checked)
 	 * @param   bounceCoeff bounce coefficient (0 <= bounceCoeff <= 1)
 	 * @param   friction    friction coefficient
 	 * @return  reflected point
 	 */
 	public inline function bounceWithFriction(normal:FlxPoint, bounceCoeff:Float = 1, friction:Float = 0):FlxPoint
 	{
-		final dp = dotProductWeak(normal);
+		final dp = dot(normal.x, normal.y);
 		final bounceX = -normal.x * dp;
 		final bounceY = -normal.y * dp;
-		final pp = perpProductWeak(normal);
-		final frictionX = normal.rx * pp;
-		final frictionY = normal.ry * pp;
+		final pp = dotNormal(normal.x, normal.y);
+		final frictionX = normal.lx * pp;
+		final frictionY = normal.ly * pp;
 		
 		normal.putWeak();
 		

@@ -206,12 +206,12 @@ class FlxPointTest extends FlxTest
 		point1.set(10, 10);
 		point2.set(5, 5);
 		assertPointNearlyEquals(point1.pivotDegrees(point2, 180), 0, 0);
-
+		
 		// pivot around origin
 		point1.set(1, 10);
 		point2.set();
 		assertPointNearlyEquals(point1.pivotDegrees(point2, 90), -10, 1);
-
+		
 		// pivot around point in different quadrant
 		point1.set(10, 10);
 		point2.set(-1, -1);
@@ -225,7 +225,182 @@ class FlxPointTest extends FlxTest
 		point1.setXY(10);
 		FlxAssert.pointNearXY(10, 10, point1);
 	}
-
+	
+	@Test
+	function testDot()
+	{
+		point1.set(0, 1);
+		point2.set(2, 5);
+		Assert.areEqual(point1.dot(point2), 5);
+		Assert.areEqual(point1.dotNormal(point2), -2);
+		
+		point1.set(1, 0);
+		point2.set(4, 3);
+		Assert.areEqual(point1.dot(point2), 4);
+		Assert.areEqual(point1.dotNormal(point2), 3);
+		
+		point1.set(2, 4);
+		point2.set(3, 5);
+		Assert.areEqual(point1.dot(point2), 26);
+		Assert.areEqual(point1.dotNormal(point2), 2 * 5 + 4 * -3);// -2
+	}
+	
+	@Test
+	function testDotUnit()
+	{
+		point1.set(0, 1);
+		point2.set(0, 100);
+		FlxAssert.areNear(point1.dotUnit(point2), 1);
+		point1.normalize();
+		point2.normalize();
+		FlxAssert.areNear(point1.dotUnit(point2), 1);
+		
+		point1.set(0, 100);
+		point2.set(1, 0);
+		FlxAssert.areNear(point1.dotUnit(point2), 0);
+		point1.normalize();
+		point2.normalize();
+		FlxAssert.areNear(point1.dotUnit(point2), 0);
+		
+		point1.set(1, 1);
+		point2.set(1, 0);
+		FlxAssert.areNear(point1.dotUnit(point2), Math.sqrt(1/2));
+		point1.normalize();
+		point2.normalize();
+		FlxAssert.areNear(point1.dotUnit(point2), Math.sqrt(1/2));
+	}
+	
+	@Test
+	function testProjectTo()
+	{
+		point1.set(10, 4);
+		point2.set(0, 5);
+		assertPointEquals(point1.projectTo(point2), 0, 4);
+		assertPointEquals(point1.projectToNormal(point2), 10, 0);
+		point2.normalize();
+		assertPointEquals(point1.projectToUnit(point2), 0, 4);
+		
+		point1.set(10, 4);
+		point2.set(0, 50);
+		assertPointEquals(point1.projectTo(point2), 0, 4);
+		assertPointEquals(point1.projectToNormal(point2), 10, 0);
+		point2.normalize();
+		assertPointEquals(point1.projectToUnit(point2), 0, 4);
+		
+		point1.set(10, 4);
+		point2.set(10, 0);
+		assertPointEquals(point1.projectTo(point2), 10, 0);
+		assertPointEquals(point1.projectToNormal(point2), 0, 4);
+		point2.normalize();
+		assertPointEquals(point1.projectToUnit(point2), 10, 0);
+		
+		point1.set(10, 0);
+		point2.set(1000, 1000);
+		assertPointNearlyEquals(point1.projectTo(point2), 5, 5);
+		assertPointNearlyEquals(point1.projectToNormal(point2), 5, -5);
+		point2.normalize();
+		assertPointNearlyEquals(point1.projectToUnit(point2), 5, 5);
+		
+		// 30 60 90 triangle
+		final sqrt3 = Math.sqrt(3);
+		point1.set(-1, 1).add(sqrt3, sqrt3);
+		point2.set(1000, 1000);
+		assertPointEquals(point1.projectTo(point2), sqrt3, sqrt3);
+		assertPointNearlyEquals(point1.projectToNormal(point2), -1, 1);
+		point2.normalize();
+		assertPointNearlyEquals(point1.projectToUnit(point2), sqrt3, sqrt3);
+		
+		point1.set(2, 5);
+		point2.set(-5, 2);
+		assertPointNearlyEquals(point1.projectTo(point2), 0, 0);
+		assertPointNearlyEquals(point1.projectToNormal(point2), 2, 5);
+		point2.normalize();
+		assertPointNearlyEquals(point1.projectToUnit(point2), 0, 0);
+	}
+	
+	@Test
+	function testIsParallel()
+	{
+		function assertIsParallel(p1:FlxPoint, p2:FlxPoint, ?msg:String, ?pos)
+		{
+			Assert.isTrue(point1.isParallel(point2), msg != null ? msg : 'Expected $p1 to be parallel to $p2', pos);
+		}
+		
+		function assertIsNotParallel(p1:FlxPoint, p2:FlxPoint, ?msg:String, ?pos)
+		{
+			Assert.isFalse(point1.isParallel(point2), msg != null ? msg : 'Expected $p1 to NOT be parallel to $p2', pos);
+		}
+		
+		assertIsNotParallel(point1.set(2, 5), point2.set(-5, 2));
+		
+		assertIsParallel(point1.set(2, 5), point2.set(20, 50));
+		
+		assertIsParallel(point1.set(1, 1), point2.set(-1, -1));
+		
+		assertIsNotParallel(point1.set(100, 100), point2.set(100, 101));
+		
+		assertIsNotParallel(point1.set(100, 1000), point2.set(100, 1001));
+	}
+	
+	@Test
+	function testIsPerpendicular()
+	{
+		function assertIsPerpendicular(p1:FlxPoint, p2:FlxPoint, ?msg:String, ?pos)
+		{
+			Assert.isTrue(point1.isPerpendicular(point2), msg != null ? msg : 'Expected $p1 to be perpendicular to $p2', pos);
+		}
+		
+		function assertIsNotPerpendicular(p1:FlxPoint, p2:FlxPoint, ?msg:String, ?pos)
+		{
+			Assert.isFalse(point1.isPerpendicular(point2), msg != null ? msg : 'Expected $p1 to NOT be perpendicular to $p2', pos);
+		}
+		
+		assertIsPerpendicular(point1.set(2, 5), point2.set(-5, 2));
+		assertIsPerpendicular(point1.set(2, 5), point2.set(5, -2));
+		assertIsPerpendicular(point1.set(2, -5), point2.set(5, 2));
+		assertIsPerpendicular(point1.set(-2, 5), point2.set(5, 2));
+		
+		assertIsNotPerpendicular(point1.set(2, 5), point2.set(20, 50));
+		
+		assertIsNotPerpendicular(point1.set(1, 1), point2.set(-1, -1));
+		
+		assertIsNotPerpendicular(point1.set(100, 100), point2.set(-100, 101));
+		
+		assertIsNotPerpendicular(point1.set(100, 1000), point2.set(-1001, 100));
+	}
+	
+	@Test
+	function testBounce()
+	{
+		point2.set(1, 0);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounce(point2, 1), -10, 20);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounce(point2, 0.5), -5, 20);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounce(point2, 0), 0, 20);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounceWithFriction(point2, 1, 1), -10, 20);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounceWithFriction(point2, 0.25, 0.5), -2.5, 10);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounceWithFriction(point2, 0, 0.25), 0, 5);
+		
+		point2.set(1, -1).normalize();
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounce(point2, 1), 20, 10);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounce(point2, 0.5), 17.5, 12.5);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounce(point2, 0), 15, 15);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounceWithFriction(point2, 1, 1), 20, 10);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounceWithFriction(point2, 1, 0.5), 12.5, 2.5);
+		point1.set(10, 20);
+		assertPointNearlyEquals(point1.bounceWithFriction(point2, 1, 0), 5, -5);
+	}
+	
 	function assertPointEquals(p:FlxPoint, x:Float, y:Float, ?msg:String, ?info:PosInfos)
 	{
 		FlxAssert.pointsEqualXY(x, y, p, msg, info);
