@@ -1252,7 +1252,7 @@ import openfl.geom.Point;
 	}
 	
 	/**
-	 * Projects this vector on the normalized target vector. Faster than `projectTo`
+	 * Projects this vector on the normalized target vector.
 	 *
 	 * @param   vx      The x component of the unit vector being projected to
 	 * @param   vy      The y component of the unit vector being projected to
