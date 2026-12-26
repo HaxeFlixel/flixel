@@ -122,6 +122,18 @@ class FlxStringUtil
 		var string:String = "";
 		var comma:String = "";
 		var amount:Float = Math.ffloor(Amount);
+		var cents:Float = 0;
+		if (ShowDecimal)
+		{
+			// round, since something like 0.29 * 100 is slightly less than 29
+			cents = Math.fround(Amount * 100) - amount * 100;
+			if (cents >= 100)
+			{
+				amount++;
+				cents -= 100;
+			}
+		}
+
 		while (amount > 0)
 		{
 			if (string.length > 0 && comma.length <= 0)
@@ -145,11 +157,10 @@ class FlxStringUtil
 
 		if (ShowDecimal)
 		{
-			amount = Math.ffloor(Amount * 100) - (Math.ffloor(Amount) * 100);
 			string += (EnglishStyle ? "." : ",");
-			if (amount < 10)
+			if (cents < 10)
 				string += "0";
-			string += amount;
+			string += cents;
 		}
 
 		if (isNegative)

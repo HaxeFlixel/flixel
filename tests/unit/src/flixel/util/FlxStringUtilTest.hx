@@ -169,6 +169,18 @@ class FlxStringUtilTest
 	}
 
 	@Test
+	function testFormatMoneyRoundsToNearestCent()
+	{
+		Assert.areEqual("0.29", FlxStringUtil.formatMoney(0.29));
+		Assert.areEqual("-0.29", FlxStringUtil.formatMoney(-0.29));
+		Assert.areEqual("4.35", FlxStringUtil.formatMoney(4.35));
+		Assert.areEqual("1,234.57", FlxStringUtil.formatMoney(1234.567));
+		Assert.areEqual("1.00", FlxStringUtil.formatMoney(0.999));
+		Assert.areEqual("1,000.00", FlxStringUtil.formatMoney(999.999));
+		Assert.areEqual("999", FlxStringUtil.formatMoney(999.999, false));
+	}
+
+	@Test
 	function testIsNullOrEmpty()
 	{
 		Assert.isTrue(FlxStringUtil.isNullOrEmpty(null));
