@@ -165,7 +165,8 @@ class FlxStringUtil
 	{
 		var units:Array<String> = ["Bytes", "kB", "MB", "GB", "TB", "PB"];
 		var curUnit = 0;
-		while (Bytes >= 1024 && curUnit < units.length - 1)
+		// compare the rounded value, so 1048575 bytes shows as 1MB rather than 1024kB
+		while (FlxMath.roundDecimal(Bytes, Precision) >= 1024 && curUnit < units.length - 1)
 		{
 			Bytes /= 1024;
 			curUnit++;

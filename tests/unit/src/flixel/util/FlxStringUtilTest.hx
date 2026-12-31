@@ -169,6 +169,20 @@ class FlxStringUtilTest
 	}
 
 	@Test
+	function testFormatBytes()
+	{
+		Assert.areEqual("1023Bytes", FlxStringUtil.formatBytes(1023));
+		Assert.areEqual("1kB", FlxStringUtil.formatBytes(1024));
+		Assert.areEqual("1023.95kB", FlxStringUtil.formatBytes(1048524));
+		Assert.areEqual("117.74MB", FlxStringUtil.formatBytes(123456789));
+
+		// values that round up to 1024 move to the next unit
+		Assert.areEqual("1MB", FlxStringUtil.formatBytes(1048575));
+		Assert.areEqual("1GB", FlxStringUtil.formatBytes(1073741823));
+		Assert.areEqual("1MB", FlxStringUtil.formatBytes(1048524, 0));
+	}
+
+	@Test
 	function testIsNullOrEmpty()
 	{
 		Assert.isTrue(FlxStringUtil.isNullOrEmpty(null));
